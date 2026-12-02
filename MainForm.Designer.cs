@@ -191,6 +191,7 @@ namespace KeepSessionAlive
             this.statusExportPpt   = new System.Windows.Forms.ToolStripStatusLabel();
             this.statusAdLookup    = new System.Windows.Forms.ToolStripStatusLabel();
             this.statusGesture     = new System.Windows.Forms.ToolStripStatusLabel();
+            this.statusAudio       = new System.Windows.Forms.ToolStripStatusLabel();
             this.statusStrip1.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
                 this.statusOnline,
                 this.statusLog,
@@ -201,6 +202,7 @@ namespace KeepSessionAlive
                 this.statusAdLookup,
                 this.statusGesture,
                 this.statusSpacer,
+                this.statusAudio,
                 this.statusRecord });
             this.statusStrip1.Name = "statusStrip1";
             this.statusStrip1.AutoSize = false;
@@ -305,6 +307,17 @@ namespace KeepSessionAlive
             this.statusSpacer.Spring = true;
             this.statusSpacer.Text = "";
             //
+            // statusAudio — audio-only recording toggle
+            //
+            this.statusAudio.Name = "statusAudio";
+            this.statusAudio.Text = "";
+            this.statusAudio.Font = MainForm.FaFont(14F);
+            this.statusAudio.Padding = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            this.statusAudio.ToolTipText = "Record Audio Only";
+            this.statusAudio.IsLink = true;
+            this.statusAudio.LinkBehavior = System.Windows.Forms.LinkBehavior.NeverUnderline;
+            this.statusAudio.Click += new System.EventHandler(this.statusAudio_Click);
+            //
             // statusRecord
             //
             this.statusRecord.Name = "statusRecord";
@@ -321,6 +334,7 @@ namespace KeepSessionAlive
             this.trayMenuOnline     = new System.Windows.Forms.ToolStripMenuItem();
             this.trayMenuRecord     = new System.Windows.Forms.ToolStripMenuItem();
             this.trayMenuStopRec    = new System.Windows.Forms.ToolStripMenuItem();
+            this.trayMenuAudio      = new System.Windows.Forms.ToolStripMenuItem();
             this.trayMenuLock       = new System.Windows.Forms.ToolStripMenuItem();
             this.trayMenuSnap       = new System.Windows.Forms.ToolStripMenuItem();
             this.trayMenuCapture    = new System.Windows.Forms.ToolStripMenuItem();
@@ -331,6 +345,7 @@ namespace KeepSessionAlive
                 this.trayMenuOnline,
                 this.trayMenuRecord,
                 this.trayMenuStopRec,
+                this.trayMenuAudio,
                 this.trayMenuSnap,
                 this.trayMenuCapture,
                 this.trayMenuExportPpt,
@@ -360,6 +375,12 @@ namespace KeepSessionAlive
             this.trayMenuStopRec.ForeColor = System.Drawing.Color.IndianRed;
             this.trayMenuStopRec.Visible = false;
             this.trayMenuStopRec.Click += new System.EventHandler(this.TrayMenuStopRec_Click);
+            //
+            // trayMenuAudio — toggles audio-only recording (text switches on start)
+            //
+            this.trayMenuAudio.Name = "trayMenuAudio";
+            this.trayMenuAudio.Text = "Record Audio Only";
+            this.trayMenuAudio.Click += new System.EventHandler(this.TrayMenuAudio_Click);
             //
             // trayMenuSnap
             //
@@ -458,6 +479,7 @@ namespace KeepSessionAlive
         private System.Windows.Forms.ToolStripMenuItem trayMenuOnline;
         private System.Windows.Forms.ToolStripMenuItem trayMenuRecord;
         private System.Windows.Forms.ToolStripMenuItem trayMenuStopRec;
+        private System.Windows.Forms.ToolStripMenuItem trayMenuAudio;
         private System.Windows.Forms.ToolStripMenuItem trayMenuLock;
         private System.Windows.Forms.ToolStripMenuItem trayMenuSnap;
         private System.Windows.Forms.ToolStripMenuItem trayMenuCapture;
@@ -480,6 +502,7 @@ namespace KeepSessionAlive
         private System.Windows.Forms.ToolStripStatusLabel statusExportPpt;
         private System.Windows.Forms.ToolStripStatusLabel statusAdLookup;
         private System.Windows.Forms.ToolStripStatusLabel statusGesture;
+        private System.Windows.Forms.ToolStripStatusLabel statusAudio;
         private System.Windows.Forms.ToolStripStatusLabel statusRecord;
     }
 }

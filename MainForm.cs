@@ -125,6 +125,8 @@ namespace KeepSessionAlive
         private Recorder _recorder;
         private string   _tempVideoPath;
         private bool     _isRecording;
+        private AudioRecorder _audioRecorder;
+        private string   _tempAudioPath;
 
         // --- Screen capture state ---
         private readonly List<Bitmap> _captures = new List<Bitmap>();
@@ -214,6 +216,9 @@ namespace KeepSessionAlive
             statusRecord.ForeColor       = System.Drawing.Color.IndianRed;
             statusRecord.LinkColor       = System.Drawing.Color.IndianRed;
             statusRecord.ActiveLinkColor = System.Drawing.Color.Red;
+            statusAudio.ForeColor       = System.Drawing.Color.LightSkyBlue;
+            statusAudio.LinkColor       = System.Drawing.Color.LightSkyBlue;
+            statusAudio.ActiveLinkColor = System.Drawing.Color.White;
 
             // Log text box
             textBox1.BackColor = surface;
@@ -263,6 +268,8 @@ namespace KeepSessionAlive
             trayMenuRecord.BackColor  = surface;
             trayMenuRecord.ForeColor  = text;
             trayMenuStopRec.BackColor = surface;
+            trayMenuAudio.BackColor   = surface;
+            trayMenuAudio.ForeColor   = text;
             trayMenuLock.BackColor    = surface;
             trayMenuLock.ForeColor    = text;
             trayMenuSnap.BackColor    = surface;
@@ -358,6 +365,8 @@ namespace KeepSessionAlive
                 _recorder?.Stop();
             }
         }
+
+        private void TrayMenuAudio_Click(object sender, EventArgs e) => statusAudio_Click(sender, e);
 
         private void TrayMenuLock_Click(object sender, EventArgs e) => LockWorkStation();
 
@@ -728,6 +737,12 @@ namespace KeepSessionAlive
                 return;
             }
 
+            if (IsAudioRecording)
+            {
+                AppendTextBox($"{DateTime.Now:HH:mm:ss} - Stop audio recording first.\r\n");
+                return;
+            }
+
             statusRecord.Enabled = false;
             await ShowCountdownAsync();
             StartRecording();
@@ -863,26 +878,33 @@ namespace KeepSessionAlive
             }
         }
 
-        private void SaveRecording()
+        private void SaveRecording() =>
+            SaveTempFile(ref _tempVideoPath, "Save Recording", "MP4 Video|*.mp4", "mp4");
+
+        /// <summary>
+        /// Asks where to keep a finished temp recording, then moves it there
+        /// (or deletes it if the user cancels). Clears <paramref name="tempPath"/>.
+        /// </summary>
+        private void SaveTempFile(ref string tempPath, string title, string filter, string ext)
         {
-            if (string.IsNullOrEmpty(_tempVideoPath) || !File.Exists(_tempVideoPath))
+            if (string.IsNullOrEmpty(tempPath) || !File.Exists(tempPath))
             {
                 AppendTextBox($"{DateTime.Now:HH:mm:ss} - Recording file not found.\r\n");
                 return;
             }
             using (var dlg = new SaveFileDialog())
             {
-                dlg.Title      = "Save Recording";
-                dlg.Filter     = "MP4 Video|*.mp4";
-                dlg.FileName   = $"Recording_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.mp4";
-                dlg.DefaultExt = "mp4";
+                dlg.Title      = title;
+                dlg.Filter     = filter;
+                dlg.FileName   = $"Recording_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.{ext}";
+                dlg.DefaultExt = ext;
 
                 if (dlg.ShowDialog() == DialogResult.OK)
                 {
                     try
                     {
                         if (File.Exists(dlg.FileName)) File.Delete(dlg.FileName);
-                        File.Move(_tempVideoPath, dlg.FileName);
+                        File.Move(tempPath, dlg.FileName);
                         AppendTextBox($"{DateTime.Now:HH:mm:ss} - Saved to {dlg.FileName}\r\n");
                     }
                     catch (Exception ex)
@@ -893,11 +915,102 @@ namespace KeepSessionAlive
                 }
                 else
                 {
-                    try { File.Delete(_tempVideoPath); } catch { }
+                    try { File.Delete(tempPath); } catch { }
                     AppendTextBox($"{DateTime.Now:HH:mm:ss} - Recording discarded.\r\n");
                 }
             }
-            _tempVideoPath = null;
+            tempPath = null;
+        }
+
+        // ── Audio-only recording (AudioRecorder: mic + system loopback → WAV) ─
+
+        private bool IsAudioRecording => _audioRecorder != null && _audioRecorder.IsRecording;
+
+        private async void statusAudio_Click(object sender, EventArgs e)
+        {
+            if (IsAudioRecording)
+            {
+                statusAudio.Enabled = false;
+                _audioRecorder.Stop();   // Completed event finishes the UI work
+                return;
+            }
+
+            if (_isRecording)
+            {
+                AppendTextBox($"{DateTime.Now:HH:mm:ss} - Stop video recording first.\r\n");
+                return;
+            }
+
+            statusAudio.Enabled = false;
+            await ShowCountdownAsync();
+
+            _tempAudioPath = Path.Combine(
+                Path.GetTempPath(),
+                $"audio_{DateTime.Now:yyyyMMdd_HHmmss}.wav");
+            _audioRecorder = new AudioRecorder();
+            _audioRecorder.Completed += AudioRecorder_Completed;
+            _audioRecorder.Failed    += AudioRecorder_Failed;
+            try
+            {
+                _audioRecorder.Start(_tempAudioPath);
+            }
+            catch (Exception ex)
+            {
+                AppendTextBox($"{DateTime.Now:HH:mm:ss} - Audio recording failed to start: {ex.Message}\r\n");
+                CleanupAudioRecorder();
+                try { File.Delete(_tempAudioPath); } catch { }
+                _tempAudioPath = null;
+                statusAudio.Enabled = true;
+                return;
+            }
+
+            AppendTextBox($"{DateTime.Now:HH:mm:ss} - Audio recording started.\r\n");
+            SetAudioUiRecording(true);
+
+            // Same as video: get the app out of the way of the recording
+            this.WindowState = FormWindowState.Minimized;
+        }
+
+        private void AudioRecorder_Completed(object sender, EventArgs e)
+        {
+            BeginInvoke(new Action(() =>
+            {
+                AppendTextBox($"{DateTime.Now:HH:mm:ss} - Audio recording stopped.\r\n");
+                SetAudioUiRecording(false);
+                CleanupAudioRecorder();
+                SaveTempFile(ref _tempAudioPath, "Save Audio Recording", "WAV Audio|*.wav", "wav");
+            }));
+        }
+
+        private void AudioRecorder_Failed(object sender, Exception ex)
+        {
+            BeginInvoke(new Action(() =>
+            {
+                AppendTextBox($"{DateTime.Now:HH:mm:ss} - Audio recording failed: {ex.Message}\r\n");
+                SetAudioUiRecording(false);
+                CleanupAudioRecorder();
+                try { File.Delete(_tempAudioPath); } catch { }
+                _tempAudioPath = null;
+            }));
+        }
+
+        private void SetAudioUiRecording(bool recording)
+        {
+            statusAudio.Text        = recording ? "" : "";
+            statusAudio.ToolTipText = recording ? "Stop Audio Recording" : "Record Audio Only";
+            statusAudio.Enabled     = true;
+            trayMenuAudio.Text      = recording ? "Stop Audio Recording" : "Record Audio Only";
+        }
+
+        private void CleanupAudioRecorder()
+        {
+            if (_audioRecorder != null)
+            {
+                _audioRecorder.Completed -= AudioRecorder_Completed;
+                _audioRecorder.Failed    -= AudioRecorder_Failed;
+                _audioRecorder.Dispose();   // stops and finalizes the file if still running
+                _audioRecorder = null;
+            }
         }
 
         // ── Screen capture → PowerPoint ─────────────────────────────────────
@@ -1091,6 +1204,11 @@ namespace KeepSessionAlive
                 try { _recorder?.Stop(); } catch { }
                 CleanupRecorder();
                 try { if (_tempVideoPath != null) File.Delete(_tempVideoPath); } catch { }
+            }
+            if (IsAudioRecording)
+            {
+                CleanupAudioRecorder();
+                try { if (_tempAudioPath != null) File.Delete(_tempAudioPath); } catch { }
             }
             // Clean up captures
             foreach (var bmp in _captures) bmp.Dispose();

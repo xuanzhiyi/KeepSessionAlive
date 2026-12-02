@@ -34,6 +34,7 @@ KeepSessionAlive/
 | Keep Online (mouse jiggler) | `statusOnline_Click` | Right-click at screen centre every 5 min idle; checks every 10 s |
 | App time tracker | `IdleDisplayTimer_Tick` | DataGridView bar chart, bar refresh every 20 s |
 | Screen recording | `statusRecord_Click` | ScreenRecorderLib, H264 Baseline, 4 Mbps CBR, 24 fps, mic + system audio |
+| Audio-only recording | `statusAudio_Click` | `AudioRecorder.cs` (NAudio WASAPI): default mic + loopback of default output, mixed to 48 kHz stereo 16-bit WAV |
 | Screen capture → PPTX | `statusCapture_Click` | Multi-region overlay, OpenXML 16:9 export |
 | Snap windows to grid | `SnapWindowsToGrid` | Up to 4 per screen, multi-monitor, skips cloaked/UWP |
 | Lock screen | `statusLock_Click` | Win32 `LockWorkStation()` |

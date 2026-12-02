@@ -21,6 +21,7 @@ KeepSessionAlive/
 | Package | Version | Purpose |
 |---------|---------|---------|
 | `ScreenRecorderLib` | 6.6.0 | Screen + mic recording to MP4 (uses Windows Media Foundation, no FFmpeg) |
+| `NAudio.Core` / `NAudio.Wasapi` | 2.2.1 | Audio-only recording to WAV (mic + loopback, via WASAPI) |
 | `DocumentFormat.OpenXml` | 2.20.0 | PowerPoint (.pptx) creation without Office installed |
 | `InputSimulator` | 1.0.4.0 | Keyboard/mouse simulation |
 
